@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mathly</title>
+<meta name="application-name" content="Mathly">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mathly">
+<meta name="theme-color" content="#0d0d14">
+<script>
+// Italic E=MC² icon baked in
+const ICON_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='114' fill='%230d0d14'/><ellipse cx='265' cy='270' rx='210' ry='175' fill='%237c6af7' opacity='0.07'/><g transform='skewX(-12) translate(30,0)'><path d='M 148 185 C 132 165,108 155,84 160 C 56 166,40 190,42 218 C 44 242,58 262,80 272 C 60 284,46 304,50 328 C 54 354,80 368,112 366 C 136 364,158 350,166 333 M 80 272 C 98 267,122 264,136 270 C 146 275,146 287,138 294' stroke='%23a78bfa' stroke-width='14' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M 178 236 C 191 232,208 232,222 236' stroke='%237c6af7' stroke-width='11' fill='none' stroke-linecap='round'/><path d='M 178 260 C 191 256,208 256,222 260' stroke='%237c6af7' stroke-width='11' fill='none' stroke-linecap='round'/><path d='M 238 358 C 240 340,244 225,246 200 C 248 178,258 164,270 167 C 282 170,290 186,292 208 C 294 230,292 265,292 278 C 295 262,303 226,311 202 C 319 178,330 164,342 167 C 354 170,360 186,360 208 C 360 230,358 272,357 358' stroke='%23c4b5fd' stroke-width='13' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M 432 202 C 418 178,396 165,373 168 C 342 173,326 200,326 236 C 326 274,344 302,373 306 C 396 309,418 296,432 276' stroke='%23a78bfa' stroke-width='13' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M 438 152 C 438 140,446 132,456 132 C 466 132,472 140,472 150 C 472 162,463 172,452 181 L 438 192 L 474 192' stroke='%23f59e0b' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></g></svg>`;
+const ICON_URL = 'data:image/svg+xml,' + ICON_SVG;
+const md = {name:"Mathly",short_name:"Mathly",start_url:"./",display:"standalone",background_color:"#0d0d14",theme_color:"#0d0d14",icons:[{src:ICON_URL,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+document.write('<link rel="manifest" href="'+URL.createObjectURL(new Blob([JSON.stringify(md)],{type:'application/json'}))+'">');
+document.write('<link rel="icon" href="'+ICON_URL+'">');
+document.write('<link rel="apple-touch-icon" href="'+ICON_URL+'">');
+</script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:root{
+  --bg:#0b0b12;--surface:#13131e;--card:#181824;--card2:#1e1e2c;
+  --border:#252535;--border2:#2e2e42;
+  --accent:#7c6af7;--accent2:#a78bfa;--accent3:#c4b5fd;
+  --text:#e8e6f4;--muted:#6b6880;--dim:#3a3850;
+  --shift:#f59e0b;--alpha:#22c55e;--clear:#f87171;
+  --op:#a78bfa;--fn:#94a3b8;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'DM Sans',sans-serif;color:var(--text);display:flex;flex-direction:column;height:100dvh;max-width:420px;margin:0 auto}
+
+.status-bar{display:flex;align-items:center;gap:8px;padding:5px 14px 3px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;min-height:26px}
+.status-pill{padding:1px 6px;border-radius:3px;font-size:.62rem;font-weight:700;letter-spacing:.06em;opacity:0;transition:opacity .15s}
+.status-pill.shift{background:#92400e;color:var(--shift)}
+.status-pill.alpha{background:#14532d;color:var(--alpha)}
+.status-pill.hyp{background:#1e3a5f;color:#60a5fa}
+.status-pill.on{opacity:1}
+.status-right{margin-left:auto;display:flex;gap:10px}
+.status-mode,.status-angle{color:var(--muted);font-size:.65rem;font-weight:600;letter-spacing:.04em}
+
+.display{background:var(--surface);padding:8px 16px 6px;flex-shrink:0;border-bottom:1px solid var(--border);min-height:105px;display:flex;flex-direction:column;justify-content:flex-end}
+.disp-hist{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);text-align:right;min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:1px}
+.disp-expr{font-family:'DM Mono',monospace;font-size:.88rem;color:var(--accent3);text-align:right;min-height:18px;overflow-x:auto;white-space:nowrap;margin-bottom:3px;scrollbar-width:none}
+.disp-expr::-webkit-scrollbar{display:none}
+.disp-result{font-family:'DM Mono',monospace;font-size:2.1rem;font-weight:500;color:var(--text);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15;transition:font-size .1s}
+.disp-result.sm{font-size:1.5rem}.disp-result.xs{font-size:1.1rem}
+
+/* Fraction display */
+.frac-display{display:none;flex-direction:column;align-items:flex-end;margin-bottom:4px}
+.frac-display.show{display:flex}
+.frac-num,.frac-den{font-family:'DM Mono',monospace;font-size:1rem;color:var(--accent3);line-height:1.1}
+.frac-line{width:60px;height:1.5px;background:var(--accent3);margin:2px 0}
+
+.ans-bar{background:var(--card);padding:2px 16px;text-align:right;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);flex-shrink:0;border-bottom:1px solid var(--border)}
+
+.keypad{flex:1;display:flex;flex-direction:column;overflow:hidden;gap:1px;background:var(--border);padding:1px}
+.key-row{display:flex;gap:1px;flex:1}
+.key{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;cursor:pointer;position:relative;transition:background .08s,transform .06s;padding:2px 1px;min-height:0;overflow:hidden;border-radius:2px;user-select:none}
+.key:active{transform:scale(.9);background:var(--dim)}
+.key.eq{background:#2d2060;color:var(--accent2)}.key.eq:active{background:#3d2f80}
+.key.op{color:var(--op)}
+.key.fn{color:var(--fn);font-size:.76rem}
+.key.shift-key{background:#2a1f08;color:var(--shift)}
+.key.alpha-key{background:#0a2212;color:var(--alpha)}
+.key.clr{color:var(--clear)}
+.key.muted{color:var(--muted);font-size:.8rem}
+.key.num{font-size:1.05rem;font-weight:600}
+.key-top{display:flex;width:100%;justify-content:space-between;padding:0 3px;position:absolute;top:1px}
+.ks{font-size:.46rem;font-weight:700;color:var(--shift);letter-spacing:.02em;line-height:1;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka{font-size:.46rem;font-weight:700;color:var(--alpha);letter-spacing:.02em;line-height:1;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.km{font-size:inherit;margin-top:7px;line-height:1.1}
+.ksub{font-size:.56rem;color:var(--muted);line-height:1;margin-top:1px}
+
+/* Modals */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:420px;max-height:75vh;overflow-y:auto;border-top:1px solid var(--border2)}
+.modal-title{font-size:.95rem;font-weight:600;margin-bottom:14px}
+.modal-close{float:right;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;margin-top:-2px}
+.mrow{display:flex;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:.88rem}
+.mrow:last-child{border-bottom:none}
+.mrow:hover{color:var(--accent2)}
+.mrow-label{flex:1}
+.mrow-val{font-size:.8rem;color:var(--muted);font-family:'DM Mono',monospace}
+.mrow.active .mrow-label{color:var(--accent2)}
+.mrow.active::after{content:'✓';color:var(--accent2)}
+.sec-label{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}
+.field{margin-bottom:9px}
+.field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select{width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:7px 11px;font-family:'DM Mono',monospace;font-size:.88rem;color:var(--text);outline:none}
+.field input:focus{border-color:var(--accent)}
+.solve-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px;font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer;margin-top:6px}
+.solve-btn:hover{background:var(--accent2)}
+.res-box{margin-top:10px;padding:9px 12px;background:var(--card2);border-radius:8px;font-family:'DM Mono',monospace;font-size:.88rem;color:var(--accent3);display:none;white-space:pre-line;line-height:1.8}
+.hist-item{padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.hist-item:last-child{border-bottom:none}
+.hi-expr{font-size:.75rem;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:2px}
+.hi-result{font-size:.95rem;font-family:'DM Mono',monospace}
+.hist-empty{color:var(--muted);font-size:.85rem;padding:18px 0;text-align:center}
+
+/* Fraction modal */
+.frac-modal-display{background:var(--card2);border-radius:10px;padding:14px;text-align:center;margin-bottom:14px;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.frac-whole{font-family:'DM Mono',monospace;font-size:1rem;color:var(--accent3);margin-bottom:4px}
+.frac-top{font-family:'DM Mono',monospace;font-size:1.1rem;color:var(--text)}
+.frac-bar{width:50px;height:1.5px;background:var(--text);margin:3px 0}
+.frac-bot{font-family:'DM Mono',monospace;font-size:1.1rem;color:var(--text)}
+.frac-btn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.frac-btn{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 4px;font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--text);cursor:pointer;text-align:center;transition:background .1s}
+.frac-btn:hover{background:var(--dim)}
+.frac-btn.op{color:var(--op)}
+.frac-btn.eq{background:#2d2060;color:var(--accent2)}
+.frac-btn.clr{color:var(--clear)}
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <div class="status-pill shift" id="pill-shift">SHIFT</div>
+  <div class="status-pill alpha" id="pill-alpha">ALPHA</div>
+  <div class="status-pill hyp" id="pill-hyp">HYP</div>
+  <div class="status-right">
+    <span class="status-angle" id="status-angle">DEG</span>
+    <span class="status-mode" id="status-mode">COMP</span>
+  </div>
+</div>
+
+<div class="display">
+  <div class="disp-hist" id="disp-hist"></div>
+  <div class="disp-expr" id="disp-expr"></div>
+  <div class="frac-display" id="frac-display">
+    <div class="frac-whole" id="fd-whole"></div>
+    <div class="frac-top" id="fd-top"></div>
+    <div class="frac-bar" id="fd-bar" style="display:none"></div>
+    <div class="frac-bot" id="fd-bot"></div>
+  </div>
+  <div class="disp-result" id="disp-result">0</div>
+</div>
+<div class="ans-bar" id="ans-bar">Ans = 0</div>
+
+<div class="keypad">
+  <div class="key-row">
+    <button class="key shift-key" onclick="pressShift()"><div class="km" style="font-size:.73rem;font-weight:700">SHIFT</div></button>
+    <button class="key alpha-key" onclick="pressAlpha()"><div class="km" style="font-size:.73rem;font-weight:700">ALPHA</div></button>
+    <button class="key fn" onclick="modKey('MODE')"><div class="key-top"><span class="ks">SETUP</span></div><div class="km">MODE</div></button>
+    <button class="key fn" onclick="modKey('CALC')"><div class="key-top"><span class="ks">∫dx</span></div><div class="km">CALC</div></button>
+    <button class="key fn" onclick="modKey('SOLVE')"><div class="key-top"><span class="ks">EQN</span></div><div class="km">SOLVE</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key fn" onclick="modKey('log')"><div class="key-top"><span class="ks">10^x</span><span class="ka">B</span></div><div class="km">log</div></button>
+    <button class="key fn" onclick="modKey('ln')"><div class="key-top"><span class="ks">e^x</span><span class="ka">C</span></div><div class="km">ln</div></button>
+    <button class="key fn" onclick="modKey('sin')"><div class="key-top"><span class="ks">sin⁻¹</span><span class="ka">D</span></div><div class="km">sin</div></button>
+    <button class="key fn" onclick="modKey('cos')"><div class="key-top"><span class="ks">cos⁻¹</span><span class="ka">E</span></div><div class="km">cos</div></button>
+    <button class="key fn" onclick="modKey('tan')"><div class="key-top"><span class="ks">tan⁻¹</span><span class="ka">F</span></div><div class="km">tan</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key fn" onclick="modKey('STO')"><div class="key-top"><span class="ks">RCL</span></div><div class="km" style="font-size:.72rem">STO→</div></button>
+    <button class="key fn" onclick="modKey('ENG')"><div class="key-top"><span class="ks">ENG←</span></div><div class="km">ENG</div></button>
+    <button class="key fn" onclick="modKey('x²')"><div class="key-top"><span class="ks">√</span><span class="ka">H</span></div><div class="km">x²</div></button>
+    <button class="key fn" onclick="modKey('x³')"><div class="key-top"><span class="ks">∛</span><span class="ka">I</span></div><div class="km">x³</div></button>
+    <button class="key fn" onclick="modKey('xʸ')"><div class="key-top"><span class="ks">ˣ√y</span><span class="ka">J</span></div><div class="km">xʸ</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key fn" onclick="modKey('HIST')"><div class="key-top"><span class="ks">CLR</span></div><div class="km" style="font-size:.72rem">HIST</div></button>
+    <button class="key fn" onclick="modKey('FRAC')"><div class="key-top"><span class="ks">d/c</span></div><div class="km">a/b</div></button>
+    <button class="key fn" onclick="modKey('INT')"><div class="key-top"><span class="ks">Σ</span></div><div class="km">∫</div></button>
+    <button class="key fn" onclick="modKey('Abs')"><div class="key-top"><span class="ks">arg</span><span class="ka">K</span></div><div class="km">Abs</div></button>
+    <button class="key fn" onclick="modKey('FACT')"><div class="key-top"><span class="ks">nPr</span><span class="ka">L</span></div><div class="km">n!</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key muted" onclick="modKey('(')"><div class="key-top"><span class="ks">{</span><span class="ka">A</span></div><div class="km">(</div></button>
+    <button class="key muted" onclick="modKey(')')"><div class="key-top"><span class="ks">}</span><span class="ka">G</span></div><div class="km">)</div></button>
+    <button class="key muted" onclick="modKey('M+')"><div class="key-top"><span class="ks">M−</span><span class="ka">M</span></div><div class="km">M+</div></button>
+    <button class="key clr" onclick="modKey('DEL')"><div class="key-top"><span class="ks">INS</span></div><div class="km">DEL</div></button>
+    <button class="key clr" onclick="modKey('AC')"><div class="key-top"><span class="ks">OFF</span></div><div class="km">AC</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key num" onclick="modKey('7')"><div class="key-top"><span class="ka">P</span></div><div class="km">7</div></button>
+    <button class="key num" onclick="modKey('8')"><div class="key-top"><span class="ka">Q</span></div><div class="km">8</div></button>
+    <button class="key num" onclick="modKey('9')"><div class="key-top"><span class="ka">R</span></div><div class="km">9</div></button>
+    <button class="key op" onclick="modKey('DEG°')"><div class="key-top"><span class="ks">°'″</span></div><div class="km">°</div><div class="ksub">DMS</div></button>
+    <button class="key op" onclick="modKey('×')"><div class="key-top"><span class="ks">×10^</span></div><div class="km">×</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key num" onclick="modKey('4')"><div class="key-top"><span class="ka">S</span></div><div class="km">4</div></button>
+    <button class="key num" onclick="modKey('5')"><div class="key-top"><span class="ka">T</span></div><div class="km">5</div></button>
+    <button class="key num" onclick="modKey('6')"><div class="key-top"><span class="ka">U</span></div><div class="km">6</div></button>
+    <button class="key op" onclick="modKey('←')"><div class="key-top"><span class="ks">→</span></div><div class="km">◀</div></button>
+    <button class="key op" onclick="modKey('÷')"><div class="km">÷</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key num" onclick="modKey('1')"><div class="key-top"><span class="ka">V</span></div><div class="km">1</div></button>
+    <button class="key num" onclick="modKey('2')"><div class="key-top"><span class="ka">W</span></div><div class="km">2</div></button>
+    <button class="key num" onclick="modKey('3')"><div class="key-top"><span class="ka">X</span></div><div class="km">3</div></button>
+    <button class="key fn" onclick="modKey('hyp')"><div class="key-top"><span class="ks">hyp⁻¹</span></div><div class="km">hyp</div></button>
+    <button class="key op" onclick="modKey('+')"><div class="km">+</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key num" onclick="modKey('0')"><div class="key-top"><span class="ka">Z</span></div><div class="km">0</div></button>
+    <button class="key num" onclick="modKey('.')"><div class="key-top"><span class="ks">:</span></div><div class="km">.</div></button>
+    <button class="key fn" onclick="modKey('EXP')"><div class="key-top"><span class="ks">π</span><span class="ka">ℯ</span></div><div class="km" style="font-size:.7rem">×10ˣ</div></button>
+    <button class="key fn" onclick="modKey('Ans')"><div class="key-top"><span class="ks">DRG▶</span><span class="ka">%</span></div><div class="km">Ans</div></button>
+    <button class="key eq" onclick="calculate()"><div class="km" style="font-size:1.2rem">=</div></button>
+  </div>
+  <div class="key-row">
+    <button class="key fn" onclick="modKey('π')"><div class="key-top"><span class="ks">Ran#</span></div><div class="km">π</div></button>
+    <button class="key fn" onclick="modKey('e_c')"><div class="key-top"><span class="ks">Pol(</span></div><div class="km">e</div></button>
+    <button class="key fn" onclick="modKey('nCr')"><div class="key-top"><span class="ks">nPr</span></div><div class="km">nCr</div></button>
+    <button class="key fn" onclick="modKey('±')"><div class="key-top"><span class="ks">RND</span></div><div class="km">±</div></button>
+    <button class="key op" onclick="modKey('−')"><div class="km">−</div></button>
+  </div>
+</div>
+
+<!-- MODE modal -->
+<div class="overlay" id="ov-mode">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-mode')">✕</button>
+    <div class="modal-title">Mode / Setup</div>
+    <div class="sec-label">Calculation Mode</div>
+    <div class="mrow active" id="mode-comp" onclick="setMode('COMP')"><span class="mrow-label">COMP — Computation</span></div>
+    <div class="mrow" id="mode-stat" onclick="setMode('STAT')"><span class="mrow-label">STAT — Statistics</span></div>
+    <div class="mrow" id="mode-base" onclick="setMode('BASE')"><span class="mrow-label">BASE-N — Number base conversion</span></div>
+    <div class="sec-label">Angle Unit</div>
+    <div class="mrow active" id="angle-DEG" onclick="setAngle('DEG')"><span class="mrow-label">Degrees</span><span class="mrow-val">DEG</span></div>
+    <div class="mrow" id="angle-RAD" onclick="setAngle('RAD')"><span class="mrow-label">Radians</span><span class="mrow-val">RAD</span></div>
+    <div class="mrow" id="angle-GRD" onclick="setAngle('GRD')"><span class="mrow-label">Gradians</span><span class="mrow-val">GRD</span></div>
+    <div class="sec-label">Display Format</div>
+    <div class="mrow active" id="fmt-NORM" onclick="setFmt('NORM')"><span class="mrow-label">Normal</span></div>
+    <div class="mrow" id="fmt-SCI" onclick="setFmt('SCI')"><span class="mrow-label">Scientific notation</span></div>
+    <div class="mrow" id="fmt-ENG" onclick="setFmt('ENG')"><span class="mrow-label">Engineering notation</span></div>
+  </div>
+</div>
+
+<!-- SOLVE modal -->
+<div class="overlay" id="ov-solve">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-solve')">✕</button>
+    <div class="modal-title">Equation Solver</div>
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px">Solves ax² + bx + c = 0 (set a=0 for linear)</p>
+    <div class="field"><label>a — x² coefficient</label><input id="eq-a" type="number" value="1"></div>
+    <div class="field"><label>b — x coefficient</label><input id="eq-b" type="number" value="0"></div>
+    <div class="field"><label>c — constant</label><input id="eq-c" type="number" value="-4"></div>
+    <button class="solve-btn" onclick="solveEq()">Solve</button>
+    <div class="res-box" id="eq-res"></div>
+  </div>
+</div>
+
+<!-- INTEGRAL modal -->
+<div class="overlay" id="ov-int">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-int')">✕</button>
+    <div class="modal-title">Numerical Integration ∫</div>
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:12px">∫f(x)dx from a to b  (Simpson's rule, n=1000)</p>
+    <div class="field"><label>f(x) — use x as variable</label><input id="int-fx" type="text" value="sin(x)"></div>
+    <div class="field"><label>Lower bound a</label><input id="int-a" type="number" value="0"></div>
+    <div class="field"><label>Upper bound b</label><input id="int-b" type="number" value="3.14159265358979"></div>
+    <button class="solve-btn" onclick="computeInt()">Compute ∫</button>
+    <div class="res-box" id="int-res"></div>
+  </div>
+</div>
+
+<!-- HIST modal -->
+<div class="overlay" id="ov-hist">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-hist')">✕</button>
+    <div style="display:flex;align-items:center;margin-bottom:12px">
+      <div class="modal-title" style="margin:0;flex:1">History</div>
+      <button onclick="clearHist()" style="background:none;border:none;color:var(--clear);font-family:inherit;font-size:.8rem;cursor:pointer">Clear all</button>
+    </div>
+    <div id="hist-list"></div>
+  </div>
+</div>
+
+<!-- STAT modal -->
+<div class="overlay" id="ov-stat">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-stat')">✕</button>
+    <div class="modal-title">Statistics</div>
+    <div class="field"><label>Data (comma separated)</label><input id="stat-data" type="text" value="1,2,3,4,5"></div>
+    <button class="solve-btn" onclick="computeStat()">Calculate</button>
+    <div class="res-box" id="stat-res"></div>
+  </div>
+</div>
+
+<!-- BASE-N modal -->
+<div class="overlay" id="ov-base">
+  <div class="modal">
+    <button class="modal-close" onclick="closeOv('ov-base')">✕</button>
+    <div class="modal-title">Base-N Conversion</div>
+    <div class="field"><label>Decimal value</label><input id="base-dec" type="number" placeholder="255" oninput="baseConv()"></div>
+    <div class="res-box" id="base-bin" style="display:block">BIN: —</div>
+    <div class="res-box" id="base-oct" style="display:block;margin-top:6px">OCT: —</div>
+    <div class="res-box" id="base-hex" style="display:block;margin-top:6px">HEX: —</div>
+  </div>
+</div>
+
+<!-- FRACTION modal -->
+<div class="overlay" id="ov-frac">
+  <div class="modal">
+    <button class="modal-close" onclick="fracClose()">✕</button>
+    <div class="modal-title">Fraction Calculator</div>
+    <div class="frac-modal-display">
+      <div class="frac-whole" id="fm-whole"></div>
+      <div class="frac-top" id="fm-top">0</div>
+      <div class="frac-bar" id="fm-bar" style="display:none"></div>
+      <div class="frac-bot" id="fm-bot"></div>
+    </div>
+    <div class="frac-btn-grid">
+      <button class="frac-btn" onclick="fracKey('7')">7</button>
+      <button class="frac-btn" onclick="fracKey('8')">8</button>
+      <button class="frac-btn" onclick="fracKey('9')">9</button>
+      <button class="frac-btn clr" onclick="fracKey('AC')">AC</button>
+      <button class="frac-btn" onclick="fracKey('4')">4</button>
+      <button class="frac-btn" onclick="fracKey('5')">5</button>
+      <button class="frac-btn" onclick="fracKey('6')">6</button>
+      <button class="frac-btn clr" onclick="fracKey('DEL')">DEL</button>
+      <button class="frac-btn" onclick="fracKey('1')">1</button>
+      <button class="frac-btn" onclick="fracKey('2')">2</button>
+      <button class="frac-btn" onclick="fracKey('3')">3</button>
+      <button class="frac-btn op" onclick="fracKey('/')">a/b</button>
+      <button class="frac-btn op" onclick="fracKey('+')">+</button>
+      <button class="frac-btn op" onclick="fracKey('−')">−</button>
+      <button class="frac-btn" onclick="fracKey('0')">0</button>
+      <button class="frac-btn eq" onclick="fracCalc()">=</button>
+      <button class="frac-btn op" onclick="fracKey('×')" style="grid-column:span 2">× (multiply)</button>
+      <button class="frac-btn op" onclick="fracKey('÷')" style="grid-column:span 2">÷ (divide)</button>
+    </div>
+    <div style="font-size:.72rem;color:var(--muted);margin-top:10px;line-height:1.6">
+      Enter numerator → press <b style="color:var(--accent2)">a/b</b> → enter denominator → press <b style="color:var(--accent2)">=</b><br>
+      For mixed fractions: enter whole → <b style="color:var(--accent2)">a/b</b> → num → <b style="color:var(--accent2)">a/b</b> → den
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let expr='', result='0', lastAns=0;
+let shiftOn=false, alphaOn=false, hypOn=false;
+let angleMode='DEG', calcMode='COMP', dispFmt='NORM';
+let memory=0, justCalc=false;
+let history=JSON.parse(localStorage.getItem('mathly3')||'[]');
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function toRad(x){
+  if(angleMode==='DEG') return x*Math.PI/180;
+  if(angleMode==='GRD') return x*Math.PI/200;
+  return x;
+}
+function fromRad(x){
+  if(angleMode==='DEG') return x*180/Math.PI;
+  if(angleMode==='GRD') return x*200/Math.PI;
+  return x;
+}
+function gcd(a,b){a=Math.abs(Math.round(a));b=Math.abs(Math.round(b));while(b){[a,b]=[b,a%b]}return a||1;}
+
+// ── Display ───────────────────────────────────────────────────────────────────
+function updateDisplay(){
+  const exEl=document.getElementById('disp-expr');
+  const resEl=document.getElementById('disp-result');
+  exEl.textContent=expr||'';
+  exEl.scrollLeft=exEl.scrollWidth;
+  // Live preview
+  if(expr&&!justCalc){
+    try{
+      const v=evalExpr(expr);
+      if(v!==null&&isFinite(v)){
+        resEl.textContent=fmtNum(v);
+        const l=fmtNum(v).length;
+        resEl.className='disp-result'+(l>16?' xs':l>10?' sm':'');
+        return;
+      }
+    }catch(e){}
+  }
+  resEl.textContent=result;
+  const l=result.length;
+  resEl.className='disp-result'+(l>16?' xs':l>10?' sm':'');
+}
+
+// ── Modifier keys ─────────────────────────────────────────────────────────────
+function pressShift(){
+  shiftOn=!shiftOn; alphaOn=false;
+  document.getElementById('pill-shift').classList.toggle('on',shiftOn);
+  document.getElementById('pill-alpha').classList.remove('on');
+}
+function pressAlpha(){
+  alphaOn=!alphaOn; shiftOn=false;
+  document.getElementById('pill-alpha').classList.toggle('on',alphaOn);
+  document.getElementById('pill-shift').classList.remove('on');
+}
+function clearMods(){
+  shiftOn=false; alphaOn=false; hypOn=false;
+  document.getElementById('pill-shift').classList.remove('on');
+  document.getElementById('pill-alpha').classList.remove('on');
+  document.getElementById('pill-hyp').classList.remove('on');
+}
+
+// ── Key dispatch ──────────────────────────────────────────────────────────────
+function modKey(k){
+  if(shiftOn){handleShift(k);clearMods();return;}
+  if(alphaOn){handleAlpha(k);clearMods();return;}
+  handleNormal(k);
+}
+
+function handleNormal(k){
+  // Start fresh after = if entering a number/open paren
+  if(justCalc&&('0123456789('.includes(k)||['sin','cos','tan','log','ln','sqrt','cbrt','Abs','π','e_c'].includes(k))){
+    expr='';result='0';justCalc=false;
+  }
+  switch(k){
+    // Digits & dot
+    case '0':case '1':case '2':case '3':case '4':
+    case '5':case '6':case '7':case '8':case '9':
+    case '.':
+      justCalc=false; expr+=k; break;
+    // Operators — always append (allow chaining)
+    case '+':case '−':case '×':case '÷':
+      justCalc=false; expr+=k; break;
+    case '(':case ')':
+      justCalc=false; expr+=k; break;
+    // Scientific functions
+    case 'sin': expr+=(hypOn?'sinh(':'sin('); hypOn=false; document.getElementById('pill-hyp').classList.remove('on'); break;
+    case 'cos': expr+=(hypOn?'cosh(':'cos('); hypOn=false; document.getElementById('pill-hyp').classList.remove('on'); break;
+    case 'tan': expr+=(hypOn?'tanh(':'tan('); hypOn=false; document.getElementById('pill-hyp').classList.remove('on'); break;
+    case 'log': expr+='log('; break;
+    case 'ln':  expr+='ln('; break;
+    case 'x²':  expr+='²'; break;
+    case 'x³':  expr+='³'; break;
+    case 'xʸ':  expr+='^'; break;
+    case 'FACT': expr+='!'; break;
+    case 'Abs': expr+='Abs('; break;
+    case 'nCr': expr+='nCr'; break;
+    case 'π':   expr+='π'; break;
+    case 'e_c': expr+='ℯ'; break;
+    case 'EXP': expr+='×10^'; break;
+    case 'DEG°':expr+='°'; break;
+    case 'Ans':
+      justCalc=false;
+      expr+=String(lastAns); break;
+    case '±':
+      if(expr.startsWith('-(')&&expr.endsWith(')')){expr=expr.slice(2,-1);}
+      else if(expr){expr='-('+expr+')';}
+      break;
+    case 'hyp':
+      hypOn=!hypOn;
+      document.getElementById('pill-hyp').classList.toggle('on',hypOn);
+      return;
+    // Memory
+    case 'M+':
+      try{const v=evalExpr(expr);if(v!==null)memory+=v;showToast('M = '+fmtNum(memory));}catch(e){}
+      return;
+    // Navigation/delete
+    case '←':
+      justCalc=false;
+      expr=expr.slice(0,-1);
+      if(!expr)result='0';
+      break;
+    case 'DEL':
+      justCalc=false;
+      expr=expr.slice(0,-1);
+      if(!expr)result='0';
+      break;
+    case 'AC': clearAll(); return;
+    // Modals
+    case 'MODE':  openOv('ov-mode'); return;
+    case 'SOLVE': openOv('ov-solve'); return;
+    case 'HIST':  renderHist(); openOv('ov-hist'); return;
+    case 'INT':   openOv('ov-int'); return;
+    case 'FRAC':  fracOpen(); return;
+    case 'CALC':  showToast('Type expression then press ='); return;
+    case 'STO':   memory=parseFloat(result)||0; showToast('Stored M = '+fmtNum(memory)); return;
+    case 'ENG':   showToast('Use ×10^ for scientific notation'); return;
+    default: expr+=k;
+  }
+  justCalc=false;
+  updateDisplay();
+}
+
+function handleShift(k){
+  switch(k){
+    case 'sin': expr+=(hypOn?'asinh(':'asin('); hypOn=false; break;
+    case 'cos': expr+=(hypOn?'acosh(':'acos('); hypOn=false; break;
+    case 'tan': expr+=(hypOn?'atanh(':'atan('); hypOn=false; break;
+    case 'log': expr+='pow10('; break;   // 10^x  — handled in evaluator
+    case 'ln':  expr+='exp('; break;     // e^x
+    case 'x²':  expr+='sqrt('; break;
+    case 'x³':  expr+='cbrt('; break;
+    case 'xʸ':  expr+='nroot('; break;  // ˣ√y — handled in evaluator
+    case 'FACT':expr+='nPr'; break;
+    case 'nCr': expr+='nPr'; break;
+    case 'Ans': toggleAngle(); return;
+    case 'EXP': expr+='π'; break;
+    case 'AC':  showToast('Reload page to reset'); return;
+    case 'DEL': expr=''; result='0'; justCalc=false; break;
+    case 'M+':  expr+=String(memory); break;   // RCL
+    case 'STO': expr+=String(memory); break;
+    case 'FRAC':openOv('ov-frac'); return;   // d/c (improper fraction)
+    case 'HIST':clearHist(); return;
+    case 'π':   expr+=String(Math.random().toFixed(10)).replace('0.','0.'); break;
+    case '±':   try{const v=evalExpr(expr);if(v!==null){expr=fmtNum(Math.round(v));}}catch(e){} break;
+    default: expr+=k;
+  }
+  justCalc=false;
+  updateDisplay();
+}
+
+function handleAlpha(k){
+  const m={'log':'B','ln':'C','sin':'D','cos':'E','tan':'F','x²':'H','x³':'I','xʸ':'J','Abs':'K','FACT':'L','(':'A',')':'G','M+':'M','7':'P','8':'Q','9':'R','4':'S','5':'T','6':'U','1':'V','2':'W','3':'X','0':'Z','EXP':'ℯ','Ans':'%'};
+  if(m[k]){expr+=m[k];justCalc=false;updateDisplay();}
+  else showToast('No ALPHA for this key');
+}
+
+// ── Calculate ─────────────────────────────────────────────────────────────────
+function calculate(){
+  if(!expr)return;
+  try{
+    const val=evalExpr(expr);
+    if(val===null||!isFinite(val)){result='Math Error';updateDisplay();setTimeout(()=>{result='0';expr='';updateDisplay();},1500);return;}
+    const fmt=fmtNum(val);
+    document.getElementById('disp-hist').textContent=expr+' =';
+    history.unshift({expr,result:fmt});
+    if(history.length>100)history.pop();
+    localStorage.setItem('mathly3',JSON.stringify(history));
+    lastAns=val;
+    document.getElementById('ans-bar').textContent='Ans = '+fmt;
+    result=fmt; expr=fmt; justCalc=true;
+    updateDisplay();
+  }catch(e){
+    result='Syntax Error'; updateDisplay();
+    setTimeout(()=>{result='0';expr='';updateDisplay();},1500);
+  }
+  clearMods();
+}
+
+// ── Evaluator (fully fixed) ───────────────────────────────────────────────────
+function evalExpr(raw){
+  if(!raw||!raw.trim())return null;
+  let s=String(raw);
+
+  // Operators
+  s=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  // Powers
+  s=s.replace(/²/g,'**2').replace(/³/g,'**3').replace(/\^/g,'**');
+  // Constants
+  s=s.replace(/π/g,'('+Math.PI+')').replace(/ℯ/g,'('+Math.E+')');
+  // Degree symbol → convert to radians inline
+  s=s.replace(/°/g,'*(Math.PI/180)');
+  // Scientific notation ×10^n
+  s=s.replace(/\*10\*\*/g,'*10**');
+
+  // nCr nPr — match digits on both sides
+  s=s.replace(/(\d+(?:\.\d+)?)nCr(\d+(?:\.\d+)?)/g,(_,a,b)=>String(ncr(+a,+b)));
+  s=s.replace(/(\d+(?:\.\d+)?)nPr(\d+(?:\.\d+)?)/g,(_,a,b)=>String(npr(+a,+b)));
+
+  // Factorial — must come before general replacements
+  s=s.replace(/(\d+(?:\.\d+)?)!/g,(_,n)=>String(factorial(+n)));
+
+  const fnMap={
+    sin:   x=>Math.sin(toRad(x)),
+    cos:   x=>Math.cos(toRad(x)),
+    tan:   x=>Math.tan(toRad(x)),
+    asin:  x=>fromRad(Math.asin(x)),
+    acos:  x=>fromRad(Math.acos(x)),
+    atan:  x=>fromRad(Math.atan(x)),
+    sinh:  x=>Math.sinh(x),
+    cosh:  x=>Math.cosh(x),
+    tanh:  x=>Math.tanh(x),
+    asinh: x=>Math.asinh(x),
+    acosh: x=>Math.acosh(x),
+    atanh: x=>Math.atanh(x),
+    log:   x=>Math.log10(x),
+    ln:    x=>Math.log(x),
+    sqrt:  x=>Math.sqrt(x),
+    cbrt:  x=>Math.cbrt(x),
+    Abs:   x=>Math.abs(x),
+    exp:   x=>Math.exp(x),          // e^x (SHIFT ln)
+    pow10: x=>Math.pow(10,x),       // 10^x (SHIFT log)
+    nroot: (x,n)=>Math.pow(x,1/n), // ˣ√y (SHIFT xʸ)
+  };
+
+  // Replace function names with safe placeholders
+  const names=Object.keys(fnMap).sort((a,b)=>b.length-a.length); // longest first to avoid partial matches
+  for(const name of names){
+    s=s.replace(new RegExp(name+'\\(','g'),'__'+name+'(');
+  }
+  let code=s;
+  for(const name of names){
+    code=code.replace(new RegExp('__'+name,'g'),'_f.'+name);
+  }
+
+  return Function('_f','"use strict";return ('+code+')')(fnMap);
+}
+
+function factorial(n){n=Math.round(n);if(n<0)return NaN;if(n>170)return Infinity;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function ncr(n,r){n=Math.round(n);r=Math.round(r);if(r<0||r>n)return 0;return factorial(n)/(factorial(r)*factorial(n-r));}
+function npr(n,r){n=Math.round(n);r=Math.round(r);if(r<0||r>n)return 0;return factorial(n)/factorial(n-r);}
+
+function fmtNum(n){
+  if(typeof n!=='number')return String(n);
+  if(isNaN(n))return 'Math Error';
+  if(!isFinite(n))return n>0?'∞':'-∞';
+  if(n===0)return '0';
+  const p=parseFloat(n.toPrecision(10));
+  const abs=Math.abs(p);
+  if(dispFmt==='SCI')return p.toExponential(6);
+  if(dispFmt==='ENG'&&abs>0){
+    const exp=Math.floor(Math.log10(abs)/3)*3;
+    const mantissa=p/Math.pow(10,exp);
+    return parseFloat(mantissa.toPrecision(7))+'×10^'+exp;
+  }
+  if(abs>=1e14||(abs<1e-9&&abs>0))return p.toExponential(5);
+  return String(p);
+}
+
+// ── Fraction mode ─────────────────────────────────────────────────────────────
+// Three slots: A (whole or numerator), B (numerator if mixed), C (denominator)
+// Phase 0: entering A
+// Phase 1: a/b pressed once — A is numerator, entering C (denominator)
+// Phase 2: a/b pressed twice — A is whole, B is numerator, entering C (denominator)
+// So:  "3 a/b 4"       → phase1: num=3 den=4 → 3/4
+//      "3 a/b a/b 4"   → phase2: whole=3 num='' den=4 → invalid, treat num as 0? No:
+// Actually Casio: first a/b separates numerator from denominator.
+// "3 [a/b] 4" = 3/4
+// "1 [a/b] 2 [a/b] 3" = 1 and 2/3 (mixed)
+// So phase tracks: 0=entering first slot, 1=entering second slot (after 1st a/b), 2=entering third slot (after 2nd a/b)
+let fracState={a:'',b:'',c:'',phase:0,op:'',prevN:0,prevD:1};
+
+function fracOpen(){
+  fracState={a:'',b:'',c:'',phase:0,op:'',prevN:0,prevD:1};
+  fracRender();
+  openOv('ov-frac');
+}
+function fracClose(){closeOv('ov-frac');}
+
+function fracKey(k){
+  const s=fracState;
+  if(k==='AC'){
+    fracState={a:'',b:'',c:'',phase:0,op:'',prevN:0,prevD:1};
+    fracRender();return;
+  }
+  if(k==='DEL'){
+    if(s.phase===2&&s.c.length>0)s.c=s.c.slice(0,-1);
+    else if(s.phase===2&&s.c.length===0){s.phase=1;}
+    else if(s.phase===1&&s.b.length>0)s.b=s.b.slice(0,-1);
+    else if(s.phase===1&&s.b.length===0){s.phase=0;}
+    else if(s.phase===0&&s.a.length>0)s.a=s.a.slice(0,-1);
+    fracRender();return;
+  }
+  if(k==='/'){
+    if(s.phase<2)s.phase++;
+    fracRender();return;
+  }
+  if(['+','−','×','÷'].includes(k)){
+    fracApplyOp(k);return;
+  }
+  if('0123456789'.includes(k)){
+    if(s.phase===0)s.a+=k;
+    else if(s.phase===1)s.b+=k;
+    else s.c+=k;
+    fracRender();return;
+  }
+}
+
+// Convert current input slots to an improper fraction {n, d}
+function fracParse(){
+  const s=fracState;
+  const a=parseInt(s.a)||0;
+  const b=parseInt(s.b)||0;
+  const c=parseInt(s.c)||0;
+
+  if(s.phase===0){
+    // Just a whole number: a/1
+    return {n:a, d:1};
+  } else if(s.phase===1){
+    // One a/b press: a is numerator, b is denominator
+    // "3 [a/b] 4" entered as a=3, b=4
+    return {n:a, d:b||1};
+  } else {
+    // Two a/b presses: a is whole, b is numerator, c is denominator
+    // "1 [a/b] 2 [a/b] 3" = 1+2/3 = 5/3
+    const d=c||1;
+    const n=Math.abs(a)*d+b;
+    return {n:a<0?-n:n, d};
+  }
+}
+
+function fracApplyOp(newOp){
+  const s=fracState;
+  const {n,d}=fracParse();
+  let rn=s.prevN, rd=s.prevD;
+  if(s.op===''){rn=n;rd=d;}
+  else if(s.op==='+'){rn=rn*d+n*rd;rd=rd*d;}
+  else if(s.op==='−'){rn=rn*d-n*rd;rd=rd*d;}
+  else if(s.op==='×'){rn=rn*n;rd=rd*d;}
+  else if(s.op==='÷'){rn=rn*d;rd=rd*n;}
+  const g=gcd(Math.abs(rn),Math.abs(rd));
+  rn=Math.round(rn/g); rd=Math.round(rd/g);
+  if(rd<0){rn=-rn;rd=-rd;}
+  s.prevN=rn;s.prevD=rd;s.op=newOp;
+  s.a='';s.b='';s.c='';s.phase=0;
+  fracShowResult(rn,rd);
+}
+
+function fracShowResult(n,d){
+  const whole=Math.trunc(n/d);
+  const remN=Math.abs(n%d);
+  const wEl=document.getElementById('fm-whole');
+  const tEl=document.getElementById('fm-top');
+  const bar=document.getElementById('fm-bar');
+  const bEl=document.getElementById('fm-bot');
+  if(d===1){wEl.textContent=String(n);tEl.textContent='';bar.style.display='none';bEl.textContent='';}
+  else if(whole===0){wEl.textContent='';tEl.textContent=String(n<0?'-'+remN:remN);bar.style.display='block';bEl.textContent=String(d);}
+  else{wEl.textContent=String(whole);tEl.textContent=String(remN);bar.style.display='block';bEl.textContent=String(d);}
+}
+
+function fracCalc(){
+  // Apply with no new op to get final result
+  const s=fracState;
+  const {n,d}=fracParse();
+  let rn=s.prevN,rd=s.prevD;
+  if(s.op===''){rn=n;rd=d;}
+  else if(s.op==='+'){rn=rn*d+n*rd;rd=rd*d;}
+  else if(s.op==='−'){rn=rn*d-n*rd;rd=rd*d;}
+  else if(s.op==='×'){rn=rn*n;rd=rd*d;}
+  else if(s.op==='÷'){rn=rn*d;rd=rd*n;}
+  const g=gcd(Math.abs(rn),Math.abs(rd));
+  rn=Math.round(rn/g);rd=Math.round(rd/g);
+  if(rd<0){rn=-rn;rd=-rd;}
+  fracShowResult(rn,rd);
+  s.prevN=rn;s.prevD=rd;s.op='';
+  s.a='';s.b='';s.c='';s.phase=0;
+  // Push decimal to main calculator
+  const dec=rn/rd;
+  const whole=Math.trunc(rn/rd),remN=Math.abs(rn%rd);
+  const fracStr=rd===1?String(rn):(whole!==0?whole+' '+remN+'/'+rd:remN+'/'+rd);
+  result=fracStr;expr=String(dec);lastAns=dec;
+  document.getElementById('disp-hist').textContent='Fraction =';
+  document.getElementById('ans-bar').textContent='Ans = '+fmtNum(dec);
+  updateDisplay();
+}
+
+function fracRender(){
+  const s=fracState;
+  const wEl=document.getElementById('fm-whole');
+  const tEl=document.getElementById('fm-top');
+  const bar=document.getElementById('fm-bar');
+  const bEl=document.getElementById('fm-bot');
+  if(s.phase===0){
+    // Entering whole number / first slot
+    wEl.textContent=s.a||'0';tEl.textContent='';bar.style.display='none';bEl.textContent='';
+  } else if(s.phase===1){
+    // One a/b pressed: a=numerator, entering b=denominator
+    wEl.textContent='';tEl.textContent=s.a||'0';bar.style.display='block';bEl.textContent=s.b||'▊';
+  } else {
+    // Two a/b pressed: a=whole, b=numerator, entering c=denominator
+    wEl.textContent=s.a||'0';tEl.textContent=s.b||'0';bar.style.display='block';bEl.textContent=s.c||'▊';
+  }
+}
+
+// ── Equation solver ───────────────────────────────────────────────────────────
+function solveEq(){
+  const a=+document.getElementById('eq-a').value||0;
+  const b=+document.getElementById('eq-b').value||0;
+  const c=+document.getElementById('eq-c').value||0;
+  const res=document.getElementById('eq-res');
+  res.style.display='block';
+  if(a===0){
+    if(b===0){res.textContent=c===0?'All values satisfy the equation':'No solution';return;}
+    res.textContent='x = '+fmtNum(-c/b);return;
+  }
+  const disc=b*b-4*a*c;
+  if(disc<0){
+    const re=-b/(2*a), im=Math.sqrt(-disc)/(2*a);
+    res.textContent='x₁ = '+fmtNum(re)+' + '+fmtNum(im)+'i\nx₂ = '+fmtNum(re)+' − '+fmtNum(im)+'i';
+  }else{
+    const x1=(-b+Math.sqrt(disc))/(2*a), x2=(-b-Math.sqrt(disc))/(2*a);
+    res.textContent=disc===0?'x = '+fmtNum(x1)+' (double root)':'x₁ = '+fmtNum(x1)+'\nx₂ = '+fmtNum(x2);
+  }
+}
+
+// ── Integration ───────────────────────────────────────────────────────────────
+function computeInt(){
+  const fxStr=document.getElementById('int-fx').value.trim();
+  const a=+document.getElementById('int-a').value;
+  const b=+document.getElementById('int-b').value;
+  const res=document.getElementById('int-res');
+  res.style.display='block';
+  try{
+    const f=x=>Function('x','"use strict";const sin=v=>Math.sin(v),cos=v=>Math.cos(v),tan=v=>Math.tan(v),log=v=>Math.log10(v),ln=v=>Math.log(v),sqrt=v=>Math.sqrt(v),abs=v=>Math.abs(v),exp=v=>Math.exp(v),pi=Math.PI,e=Math.E;return ('+fxStr.replace(/\^/g,'**')+')'  )(x);
+    const n=1000,h=(b-a)/n;
+    let s=f(a)+f(b);
+    for(let i=1;i<n;i++)s+=(i%2===0?2:4)*f(a+i*h);
+    const val=s*h/3;
+    res.textContent='∫f(x)dx = '+fmtNum(val);
+    result=fmtNum(val);lastAns=val;expr=fmtNum(val);justCalc=true;
+    updateDisplay();closeOv('ov-int');
+  }catch(e){res.textContent='Error: check your expression';}
+}
+
+// ── Statistics ────────────────────────────────────────────────────────────────
+function computeStat(){
+  const data=document.getElementById('stat-data').value.split(',').map(s=>+s.trim()).filter(n=>!isNaN(n));
+  if(!data.length)return;
+  const n=data.length, sum=data.reduce((a,b)=>a+b,0), mean=sum/n;
+  const sorted=[...data].sort((a,b)=>a-b);
+  const median=n%2?sorted[Math.floor(n/2)]:(sorted[n/2-1]+sorted[n/2])/2;
+  const variance=data.reduce((a,b)=>a+(b-mean)**2,0)/n;
+  const res=document.getElementById('stat-res');
+  res.style.display='block';
+  res.textContent=[`n    = ${n}`,`Σx   = ${fmtNum(sum)}`,`x̄    = ${fmtNum(mean)}`,`Med  = ${fmtNum(median)}`,`σ    = ${fmtNum(Math.sqrt(variance))}`,`σ²   = ${fmtNum(variance)}`,`Min  = ${fmtNum(sorted[0])}`,`Max  = ${fmtNum(sorted[n-1])}`].join('\n');
+}
+
+// ── Base-N ────────────────────────────────────────────────────────────────────
+function baseConv(){
+  const n=parseInt(document.getElementById('base-dec').value)||0;
+  document.getElementById('base-bin').textContent='BIN: '+(n>>>0).toString(2);
+  document.getElementById('base-oct').textContent='OCT: '+(n>>>0).toString(8);
+  document.getElementById('base-hex').textContent='HEX: '+(n>>>0).toString(16).toUpperCase();
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function setMode(m){
+  calcMode=m;
+  document.getElementById('status-mode').textContent=m;
+  ['COMP','STAT','BASE'].forEach(x=>document.getElementById('mode-'+x.toLowerCase())?.classList.toggle('active',x===m));
+  closeOv('ov-mode');
+  if(m==='STAT')setTimeout(()=>openOv('ov-stat'),200);
+  if(m==='BASE')setTimeout(()=>openOv('ov-base'),200);
+}
+function setAngle(a){
+  angleMode=a;
+  document.getElementById('status-angle').textContent=a;
+  ['DEG','RAD','GRD'].forEach(x=>document.getElementById('angle-'+x)?.classList.toggle('active',x===a));
+}
+function toggleAngle(){
+  const o=['DEG','RAD','GRD'];
+  setAngle(o[(o.indexOf(angleMode)+1)%3]);
+  showToast('Angle: '+angleMode);
+}
+function setFmt(f){
+  dispFmt=f;
+  ['NORM','SCI','ENG'].forEach(x=>document.getElementById('fmt-'+x)?.classList.toggle('active',x===f));
+  closeOv('ov-mode');updateDisplay();
+}
+function clearAll(){expr='';result='0';justCalc=false;document.getElementById('disp-hist').textContent='';clearMods();updateDisplay();}
+
+// ── History ───────────────────────────────────────────────────────────────────
+function renderHist(){
+  const list=document.getElementById('hist-list');list.innerHTML='';
+  if(!history.length){list.innerHTML='<div class="hist-empty">No calculations yet</div>';return;}
+  history.forEach(item=>{
+    const el=document.createElement('div');el.className='hist-item';
+    el.innerHTML='<div class="hi-expr">'+item.expr+'</div><div class="hi-result">'+item.result+'</div>';
+    el.onclick=()=>{expr=item.result;result=item.result;justCalc=false;closeOv('ov-hist');updateDisplay();};
+    list.appendChild(el);
+  });
+}
+function clearHist(){history=[];localStorage.removeItem('mathly3');renderHist();}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+function openOv(id){document.getElementById(id).classList.add('open');}
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let tt;
+function showToast(msg){
+  let t=document.getElementById('_toast');
+  if(!t){t=document.createElement('div');t.id='_toast';Object.assign(t.style,{position:'fixed',bottom:'72px',left:'50%',transform:'translateX(-50%)',background:'rgba(40,40,60,.95)',color:'#fff',padding:'7px 16px',borderRadius:'18px',fontSize:'.8rem',zIndex:'999',transition:'opacity .3s',pointerEvents:'none',border:'1px solid #3a3850'});document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';clearTimeout(tt);tt=setTimeout(()=>t.style.opacity='0',2200);
+}
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key>='0'&&e.key<='9')handleNormal(e.key);
+  else if(e.key==='+')handleNormal('+');
+  else if(e.key==='-')handleNormal('−');
+  else if(e.key==='*')handleNormal('×');
+  else if(e.key==='/'){{e.preventDefault();handleNormal('÷');}}
+  else if(e.key==='.')handleNormal('.');
+  else if(e.key==='(')handleNormal('(');
+  else if(e.key===')')handleNormal(')');
+  else if(e.key==='Enter'||e.key==='=')calculate();
+  else if(e.key==='Backspace')handleNormal('DEL');
+  else if(e.key==='Escape')clearAll();
+  else if(e.key==='^')handleNormal('xʸ');
+});
+
+// ── PWA ───────────────────────────────────────────────────────────────────────
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;showToast('Install Mathly: tap ⊕ in browser menu');});
+if('serviceWorker'in navigator){const sw=`const C='mathly3-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./']))));self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))))`;navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+updateDisplay();
+setAngle('DEG');
+document.getElementById('angle-DEG').classList.add('active');
+document.getElementById('mode-comp').classList.add('active');
+document.getElementById('fmt-NORM').classList.add('active');
+</script>
+</body>
+</html>
